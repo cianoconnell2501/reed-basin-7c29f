@@ -1,20 +1,16 @@
 name: Publish walkthrough
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 permissions:
   contents: read
   pages: write
   id-token: write
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message != 'Configure site publishing'
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir site && cat bundle.01 bundle.02 | tar xz -C site
+      - run: mkdir site && cat bundle.0* | tar xz -C site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
