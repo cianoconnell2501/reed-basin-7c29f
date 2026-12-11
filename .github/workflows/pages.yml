@@ -11,7 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir site && cat bundle.0* | tar xz -C site
-      - uses: actions/upload-pages-artifact@v3
+      - id: bundle
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      - name: Deploy uploaded artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.bundle.outputs.artifact_id }}
+        run: |
+          set -eu
+          oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er .value)
+          jq -n --arg id "$ARTIFACT_ID" --arg sha "$GITHUB_SHA" --arg token "$oidc" '{artifact_id: ($id|tonumber),pages_build_version:$sha,oidc_token:$token}' | gh api --method POST "repos/$GITHUB_REPOSITORY/pages/deployments" --input - --jq '.page_url'
